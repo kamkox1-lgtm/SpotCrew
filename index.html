@@ -383,10 +383,10 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <span id="gps-live-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span>
-                            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Rejestrator Tras Turystycznych & Telemetria GPS</span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Rejestrator Tras Turystycznych, GPS & Czujnik Przeciążeń G</span>
                         </div>
-                        <h2 class="text-xl font-extrabold text-white mt-1">Zapisuj trasy widokowe z prawdziwego GPS telefonu</h2>
-                        <p id="gps-coords-status" class="text-xs text-zinc-400 mt-1">Gotowy do odczytu z modułu GPS urządzenia (wymaga zgody na lokalizację).</p>
+                        <h2 class="text-xl font-extrabold text-white mt-1">Zapisuj trasy z prawdziwego GPS i akcelerometru telefonu</h2>
+                        <p id="gps-coords-status" class="text-xs text-zinc-400 mt-1">Gotowy do odczytu z GPS oraz czujników ruchu (iPhone poprosi o zgodę przy starcie).</p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
@@ -394,7 +394,7 @@
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                                 <polygon points="5 3 19 12 5 21 5 3"/>
                             </svg>
-                            <span>Start GPS na żywo</span>
+                            <span>Start GPS + Czujnik G</span>
                         </button>
                         <button onclick="toggleDemoTelemetry()" id="btn-demo-gps" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 border border-zinc-700 transition">
                             Tryb Demo
@@ -410,23 +410,39 @@
                     </div>
                 </div>
 
-                <!-- 4 Zegary telemetrii -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <!-- 5 Zegary telemetrii z przeciążeniem G i Max G -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                     <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
                         <p class="text-xs text-zinc-500 uppercase font-semibold">Prędkość GPS</p>
-                        <p class="text-3xl font-extrabold font-mono-num text-white mt-1"><span id="tel-speed">0</span> <span class="text-sm font-normal text-zinc-400">km/h</span></p>
+                        <p class="text-2xl sm:text-3xl font-extrabold font-mono-num text-white mt-1"><span id="tel-speed">0</span> <span class="text-xs font-normal text-zinc-400">km/h</span></p>
+                    </div>
+                    <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
+                        <p class="text-xs text-zinc-500 uppercase font-semibold">Przeciążenie G</p>
+                        <p class="text-2xl sm:text-3xl font-extrabold font-mono-num text-red-500 mt-1"><span id="tel-gforce">0.00</span> <span class="text-xs font-normal text-zinc-400">G</span></p>
+                        <p class="text-[11px] font-mono-num text-zinc-400 mt-1">Szczyt: <span id="tel-gforce-max" class="text-zinc-200 font-bold">0.00</span> G</p>
                     </div>
                     <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
                         <p class="text-xs text-zinc-500 uppercase font-semibold">Dokładność GPS</p>
-                        <p class="text-3xl font-extrabold font-mono-num text-amber-400 mt-1"><span id="tel-acc">—</span> <span class="text-sm font-normal text-zinc-400">m</span></p>
+                        <p class="text-2xl sm:text-3xl font-extrabold font-mono-num text-amber-400 mt-1"><span id="tel-acc">—</span> <span class="text-xs font-normal text-zinc-400">m</span></p>
                     </div>
                     <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
                         <p class="text-xs text-zinc-500 uppercase font-semibold">Dystans trasy</p>
-                        <p class="text-3xl font-extrabold font-mono-num text-sky-400 mt-1"><span id="tel-dist">0.00</span> <span class="text-sm font-normal text-zinc-400">km</span></p>
+                        <p class="text-2xl sm:text-3xl font-extrabold font-mono-num text-sky-400 mt-1"><span id="tel-dist">0.00</span> <span class="text-xs font-normal text-zinc-400">km</span></p>
                     </div>
-                    <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
+                    <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4 col-span-2 sm:col-span-1">
                         <p class="text-xs text-zinc-500 uppercase font-semibold">Czas przejazdu</p>
-                        <p id="tel-time" class="text-3xl font-extrabold font-mono-num text-emerald-400 mt-1">00:00</p>
+                        <p id="tel-time" class="text-2xl sm:text-3xl font-extrabold font-mono-num text-emerald-400 mt-1">00:00</p>
+                    </div>
+                </div>
+
+                <!-- Wizualny pasek wskaźnika płynności jazdy 0.00 G - 1.20 G -->
+                <div class="mt-4 bg-black/40 border border-zinc-800/80 rounded-xl p-3">
+                    <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1.5">
+                        <span>Wskaźnik płynności jazdy (0.00 G — 1.20 G)</span>
+                        <span id="g-sensor-status" class="text-zinc-500">Czujnik G: oczekuje</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div id="g-bar-fill" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-red-500 transition-all duration-150" style="width: 0%"></div>
                     </div>
                 </div>
 
@@ -437,7 +453,7 @@
                         <line x1="12" y1="16" x2="12" y2="12"/>
                         <line x1="12" y1="8" x2="12.01" y2="8"/>
                     </svg>
-                    <p><strong class="text-zinc-200">Wskazówka na iPhone i bezpieczeństwo:</strong> Podczas nagrywania trasy trzymaj ekran włączony (np. w uchwycie samochodowym), aby iOS nie usypiał odczytu GPS w tle. Na drogach publicznych zawsze przestrzegaj obowiązujących ograniczeń prędkości i przepisów ruchu drogowego.</p>
+                    <p><strong class="text-zinc-200">Wskazówka na iPhone i bezpieczeństwo:</strong> Podczas nagrywania trasy trzymaj telefon stabilnie w uchwycie z włączonym ekranem, aby iOS nie usypiał odczytu GPS i czujników ruchu w tle. Na drogach publicznych zawsze przestrzegaj obowiązujących ograniczeń prędkości i przepisów ruchu drogowego.</p>
                 </div>
             </div>
 
@@ -715,7 +731,7 @@
                 id: 201,
                 name: "Pętla Jurajska: Modlnica → Ojców → Pieskowa Skała",
                 distance: "28.4 km",
-                pointsLabel: "Trasa widokowa",
+                pointsLabel: "Max 0.58 G • Trasa widokowa",
                 author: "Kierowca_KRK",
                 smoothness: "96% płynności"
             },
@@ -723,7 +739,7 @@
                 id: 202,
                 name: "Wieczorny cruising po punktach widokowych",
                 distance: "41.0 km",
-                pointsLabel: "Touring / Panorama",
+                pointsLabel: "Max 0.42 G • Touring / Panorama",
                 author: "Marek_E92",
                 smoothness: "92% płynności"
             }
@@ -1111,10 +1127,7 @@
                                 <div class="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <h2 class="text-xl font-extrabold text-white">${car.name}</h2>
-                                        <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-red-500/15 text-red-400 border border-red-500/25">${car.engine}</span>
-                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-zinc-800 text-zinc-200 border border-zinc-700">${car.power}</span>
-                                        </div>
+                                        <p class="text-sm text-red-400 font-semibold mt-0.5">${car.engine} • ${car.power}</p>
                                     </div>
                                     <button onclick="openModModal(${car.id})" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white flex items-center gap-1.5 transition">
                                         <svg class="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1127,17 +1140,10 @@
                                 <div class="mt-4 space-y-2">
                                     <p class="text-xs font-bold uppercase tracking-wider text-zinc-500">Lista modyfikacji i serwisu (${car.mods.length})</p>
                                     <div class="space-y-2">
-                                        ${car.mods.map((m, idx) => `
-                                            <div class="flex items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800/80 rounded-xl px-3 py-2 group">
-                                                <div class="flex items-start gap-2.5">
-                                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/20 shrink-0 mt-0.5">${m.cat}</span>
-                                                    <span class="text-sm text-zinc-200">${m.text}</span>
-                                                </div>
-                                                <button onclick="deleteMod(${car.id}, ${idx})" class="text-zinc-600 hover:text-red-400 transition p-1" title="Usuń wpis">
-                                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                                                    </svg>
-                                                </button>
+                                        ${car.mods.map(m => `
+                                            <div class="flex items-start gap-2.5 bg-zinc-900/90 border border-zinc-800/80 rounded-xl px-3 py-2">
+                                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/20 shrink-0 mt-0.5">${m.cat}</span>
+                                                <span class="text-sm text-zinc-200">${m.text}</span>
                                             </div>
                                         `).join('')}
                                     </div>
@@ -1147,15 +1153,6 @@
                     </div>
                 </div>
             `).join('');
-        }
-
-        function deleteMod(carId, modIdx) {
-            const car = garage.find(c => c.id === carId);
-            if (!car) return;
-            car.mods.splice(modIdx, 1);
-            localStorage.setItem('spotcrew_garage_v3', JSON.stringify(garage));
-            renderGarage();
-            showToast('Usunięto wpis z listy.');
         }
 
         function openModModal(carId) {
@@ -1171,7 +1168,7 @@
             const cat = document.getElementById('mod-input-cat').value;
             const text = document.getElementById('mod-input-text').value.trim();
             if (!text) {
-                showToast('Opisz wykonaną modyfikację lub serwis!');
+                showToast('Wpisz opis modyfikacji lub serwisu!');
                 return;
             }
 
@@ -1180,7 +1177,7 @@
                 car.mods.push({ cat, text });
                 localStorage.setItem('spotcrew_garage_v3', JSON.stringify(garage));
                 renderGarage();
-                showToast('Dodano wpis do garażu!');
+                showToast('Dodano wpis do listy modyfikacji!');
             }
             document.getElementById('mod-input-text').value = '';
             closeModModal();
@@ -1209,7 +1206,7 @@
                 power: document.getElementById('car-input-power').value.trim() || "—",
                 year: document.getElementById('car-input-year').value.trim() || "2020",
                 img: customImg || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=80",
-                mods: [{ cat: "Seria", text: "Dodano do wirtualnego garażu SpotCrew" }]
+                mods: [{ cat: "Seria", text: "Dodano projekt do wirtualnego garażu SpotCrew" }]
             });
             localStorage.setItem('spotcrew_garage_v3', JSON.stringify(garage));
             document.getElementById('car-input-name').value = '';
@@ -1219,16 +1216,109 @@
             document.getElementById('car-input-img').value = '';
             closeCarModal();
             renderGarage();
-            showToast('Dodano auto do garażu!');
+            showToast('Dodano nowe auto do garażu!');
         }
 
-        // --- PRAWDZIWY GPS (WATCHPOSITION + HAVERSINE + RYSOWANIE TRASY) + TRYB DEMO ---
+        // --- PRAWDZIWY GPS (WATCHPOSITION + HAVERSINE) + CZUJNIK PRZECIĄŻEŃ G + TRYB DEMO ---
         let watchId = null;
         let timerInterval = null;
         let demoInterval = null;
+        let motionListenerActive = false;
         let telSeconds = 0;
         let telDist = 0;
+        let maxGForce = 0;
         let lastCoords = null;
+
+        // Zmienne filtra górnoprzepustowego usuwającego stałą grawitację 9.81 m/s^2
+        let gravX = 0, gravY = 0, gravZ = 0;
+
+        function updateGForceUI(gValue) {
+            const cleanG = Math.max(0, Math.min(gValue, 2.5));
+            if (cleanG > maxGForce) {
+                maxGForce = cleanG;
+                document.getElementById('tel-gforce-max').textContent = maxGForce.toFixed(2);
+            }
+            document.getElementById('tel-gforce').textContent = cleanG.toFixed(2);
+            const pct = Math.min(100, (cleanG / 1.2) * 100);
+            document.getElementById('g-bar-fill').style.width = `${pct}%`;
+        }
+
+        function handleDeviceMotion(event) {
+            let ax = 0, ay = 0, az = 0;
+
+            if (event.acceleration && event.acceleration.x !== null) {
+                // Gotowe przyspieszenie liniowe bez grawitacji (m/s^2)
+                ax = event.acceleration.x || 0;
+                ay = event.acceleration.y || 0;
+                az = event.acceleration.z || 0;
+            } else if (event.accelerationIncludingGravity && event.accelerationIncludingGravity.x !== null) {
+                // Filtr górnoprzepustowy usuwający stałą grawitację 9.81 m/s^2
+                const alpha = 0.8;
+                const rawX = event.accelerationIncludingGravity.x || 0;
+                const rawY = event.accelerationIncludingGravity.y || 0;
+                const rawZ = event.accelerationIncludingGravity.z || 0;
+
+                gravX = alpha * gravX + (1 - alpha) * rawX;
+                gravY = alpha * gravY + (1 - alpha) * rawY;
+                gravZ = alpha * gravZ + (1 - alpha) * rawZ;
+
+                ax = rawX - gravX;
+                ay = rawY - gravY;
+                az = rawZ - gravZ;
+            } else {
+                return;
+            }
+
+            // Wypadkowe przyspieszenie w m/s^2 podzielone przez 9.80665 = wartość w G
+            const totalAccelMs2 = Math.sqrt(ax * ax + ay * ay + az * az);
+            let gVal = totalAccelMs2 / 9.80665;
+
+            // Wycięcie minimalnych drgań na postoju (< 0.03 G)
+            if (gVal < 0.03) gVal = 0;
+
+            updateGForceUI(gVal);
+        }
+
+        async function startMotionSensor() {
+            const statusEl = document.getElementById('g-sensor-status');
+            if (typeof DeviceMotionEvent === 'undefined') {
+                statusEl.textContent = "Czujnik G: niedostępny na tym urządzeniu (PC)";
+                statusEl.className = "text-zinc-500";
+                return;
+            }
+
+            try {
+                // Wymagane na iOS 13+ (Safari na iPhone) — musi zostać wywołane po kliknięciu
+                if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                    const permission = await DeviceMotionEvent.requestPermission();
+                    if (permission !== 'granted') {
+                        statusEl.textContent = "Czujnik G: brak zgody użytkownika w Safari";
+                        statusEl.className = "text-amber-400";
+                        return;
+                    }
+                }
+
+                if (!motionListenerActive) {
+                    window.addEventListener('devicemotion', handleDeviceMotion, true);
+                    motionListenerActive = true;
+                }
+                statusEl.textContent = "Czujnik G: aktywny (akcelerometr 3D)";
+                statusEl.className = "text-emerald-400 font-semibold";
+            } catch (err) {
+                statusEl.textContent = "Czujnik G: błąd dostępu (" + err.message + ")";
+                statusEl.className = "text-red-400";
+            }
+        }
+
+        function stopMotionSensor() {
+            if (motionListenerActive) {
+                window.removeEventListener('devicemotion', handleDeviceMotion, true);
+                motionListenerActive = false;
+            }
+            const statusEl = document.getElementById('g-sensor-status');
+            statusEl.textContent = "Czujnik G: zatrzymany";
+            statusEl.className = "text-zinc-500";
+        }
 
         function calcDistanceKm(lat1, lon1, lat2, lon2) {
             const R = 6371;
@@ -1263,9 +1353,10 @@
                 clearInterval(demoInterval);
                 demoInterval = null;
             }
+            stopMotionSensor();
         }
 
-        function toggleRealGPS() {
+        async function toggleRealGPS() {
             const btnReal = document.getElementById('btn-real-gps');
             const dot = document.getElementById('gps-live-dot');
             const saveBtn = document.getElementById('btn-save-route');
@@ -1273,10 +1364,10 @@
 
             if (watchId !== null) {
                 stopAllTracking();
-                btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Wznów GPS na żywo</span>`;
+                btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Wznów GPS + Czujnik G</span>`;
                 btnReal.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
                 dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
-                statusText.textContent = "Zapis GPS wstrzymany. Możesz zapisać nagraną trasę.";
+                statusText.textContent = "Zapis GPS i czujnika G wstrzymany. Możesz zapisać nagraną trasę.";
                 saveBtn.classList.remove('hidden');
                 return;
             }
@@ -1287,16 +1378,23 @@
             }
 
             stopAllTracking();
+            // Najpierw prosimy o czujnik G (kluczowe na iOS: musi zostać wywołane bezpośrednio po kliknięciu)
+            await startMotionSensor();
+
             document.getElementById('btn-demo-gps').textContent = "Tryb Demo";
             recordedCoords = [];
             lastCoords = null;
             telSeconds = 0;
             telDist = 0;
+            maxGForce = 0;
             document.getElementById('tel-dist').textContent = "0.00";
             document.getElementById('tel-time').textContent = "00:00";
+            document.getElementById('tel-gforce').textContent = "0.00";
+            document.getElementById('tel-gforce-max').textContent = "0.00";
+            document.getElementById('g-bar-fill').style.width = "0%";
             if (recordedPolyline) recordedPolyline.setLatLngs([]);
 
-            btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg><span>Zatrzymaj GPS</span>`;
+            btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg><span>Zatrzymaj zapis</span>`;
             btnReal.className = "px-4 py-2.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
             dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
             statusText.textContent = "Łączenie z satelitami GPS...";
@@ -1329,7 +1427,7 @@
                 },
                 (err) => {
                     stopAllTracking();
-                    btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Start GPS na żywo</span>`;
+                    btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Start GPS + Czujnik G</span>`;
                     btnReal.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
                     dot.className = "w-2.5 h-2.5 rounded-full bg-red-500";
                     statusText.textContent = `Błąd GPS: ${err.message}. Upewnij się, że strona otwarta jest po HTTPS i zezwoliłeś na lokalizację.`;
@@ -1348,6 +1446,7 @@
             const dot = document.getElementById('gps-live-dot');
             const saveBtn = document.getElementById('btn-save-route');
             const statusText = document.getElementById('gps-coords-status');
+            const sensorStatus = document.getElementById('g-sensor-status');
 
             if (demoInterval) {
                 stopAllTracking();
@@ -1359,19 +1458,33 @@
             }
 
             stopAllTracking();
-            btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Start GPS na żywo</span>`;
+            telSeconds = 0;
+            telDist = 0;
+            maxGForce = 0;
+            document.getElementById('tel-dist').textContent = "0.00";
+            document.getElementById('tel-time').textContent = "00:00";
+            document.getElementById('tel-gforce').textContent = "0.00";
+            document.getElementById('tel-gforce-max').textContent = "0.00";
+            document.getElementById('g-bar-fill').style.width = "0%";
+
+            btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Start GPS + Czujnik G</span>`;
             btnReal.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
             btnDemo.textContent = "Stop Demo";
             dot.className = "w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping";
-            statusText.textContent = "Tryb symulacji biurkowej (test zegarów w domu).";
+            statusText.textContent = "Tryb symulacji biurkowej (test prędkości i przeciążeń G).";
+            sensorStatus.textContent = "Czujnik G: symulacja";
+            sensorStatus.className = "text-sky-400 font-semibold";
             startTimer();
 
             demoInterval = setInterval(() => {
-                const speed = Math.floor(48 + Math.sin(telSeconds * 0.35) * 16 + Math.random() * 6);
+                const speed = Math.floor(48 + Math.sin(telSeconds * 0.35) * 18 + Math.random() * 6);
+                const simG = Math.abs(Math.cos(telSeconds * 0.45)) * 0.65 + Math.random() * 0.08;
                 telDist += speed / 3600;
+
                 document.getElementById('tel-speed').textContent = speed;
                 document.getElementById('tel-acc').textContent = "5";
                 document.getElementById('tel-dist').textContent = telDist.toFixed(2);
+                updateGForceUI(simG);
             }, 1000);
         }
 
@@ -1392,9 +1505,9 @@
                 id: Date.now(),
                 name,
                 distance: `${Math.max(0.1, telDist).toFixed(2)} km`,
-                pointsLabel: recordedCoords.length > 0 ? `${recordedCoords.length} pkt GPS` : "Trasa touring",
+                pointsLabel: `Max ${maxGForce.toFixed(2)} G • ${recordedCoords.length > 0 ? recordedCoords.length + ' pkt GPS' : 'Trasa touring'}`,
                 author: "Kierowca_KRK",
-                smoothness: "95% płynności"
+                smoothness: maxGForce <= 0.65 ? "96% płynności" : "89% płynności"
             });
             localStorage.setItem('spotcrew_routes_v3', JSON.stringify(routes));
             closeRouteModal();

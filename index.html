@@ -3,20 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Konfiguracja PWA & iOS Safari -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SpotCrew">
     <meta name="theme-color" content="#0a0a0c">
-    <title>SpotCrew — Mapa Spotów, Garaż & Telemetria</title>
-    
-    <!-- Tailwind CSS -->
+    <title>SpotCrew — Mapa Spotów, Garaż & Telemetria GPS</title>
+
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- Leaflet CSS z fallbackiem -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';" />
-    <!-- Leaflet JS (unpkg + fallback cdnjs) -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <!-- Leaflet 1.9.4 CSS & JS (jsDelivr CDN) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
+    <!-- Google Fonts: Inter + JetBrains Mono -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 
@@ -31,28 +32,29 @@
             font-family: 'JetBrains Mono', monospace;
         }
 
-        /* Kontener prawdziwej mapy Leaflet */
+        /* Kontener pełnoekranowej mapy */
         #map-wrapper {
             position: relative;
             width: 100%;
             height: calc(100vh - 64px);
-            min-height: 520px;
+            min-height: 540px;
             background: #111114;
         }
 
         #map {
             width: 100%;
             height: 100%;
-            min-height: 520px;
+            min-height: 540px;
             z-index: 1;
             background: #111114;
         }
 
-        /* Ciemny filtr dla trybu Mapy Drogowej */
+        /* Ciemny filtr CSS dla warstwy drogowej Esri */
         .dark-road-tiles .leaflet-tile-pane {
             filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
         }
 
+        /* Ukrycie paska przewijania na pasku filtrów */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -61,7 +63,7 @@
             scrollbar-width: none;
         }
 
-        /* Customowe pinezki na mapie */
+        /* Niestandardowe okrągłe pinezki spotów */
         .custom-pin {
             display: flex;
             align-items: center;
@@ -76,8 +78,35 @@
             transform: scale(1.18);
         }
 
+        /* Pulsująca niebieska kropka pozycji GPS użytkownika */
+        .user-gps-dot {
+            width: 18px;
+            height: 18px;
+            background: #3b82f6;
+            border: 3px solid #ffffff;
+            border-radius: 9999px;
+            box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.35);
+            animation: gpsPulse 2s infinite;
+        }
+
+        @keyframes gpsPulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6); }
+            70% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        /* Animacja equalizera w mini-odtwarzaczu */
+        @keyframes eqBar {
+            0%, 100% { height: 4px; }
+            50% { height: 14px; }
+        }
+        .eq-playing span:nth-child(1) { animation: eqBar 0.8s infinite ease-in-out; }
+        .eq-playing span:nth-child(2) { animation: eqBar 0.6s infinite ease-in-out 0.2s; }
+        .eq-playing span:nth-child(3) { animation: eqBar 0.9s infinite ease-in-out 0.1s; }
+
+        /* Dopasowanie kontrolek Leaflet do ciemnego motywu */
         .leaflet-control-attribution {
-            background: rgba(10, 10, 12, 0.8) !important;
+            background: rgba(10, 10, 12, 0.85) !important;
             color: #71717a !important;
             font-size: 10px !important;
         }
@@ -96,13 +125,14 @@
 </head>
 <body class="bg-[#0a0a0c] text-zinc-100 min-h-screen flex flex-col select-none">
 
-    <!-- GÓRNA NAWIGACJA -->
+    <!-- GÓRNA NAWIGACJA (STICKY HEADER) -->
     <header class="h-16 bg-[#111114]/95 backdrop-blur-md border-b border-zinc-800/80 px-3 sm:px-5 flex items-center justify-between gap-2 sticky top-0 z-50 shrink-0">
         <!-- Logo SPOTCREW -->
         <div class="flex items-center gap-2.5 shrink-0">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center shadow-lg shadow-red-600/25">
                 <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                    <circle cx="12" cy="12" r="10"/>
+                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
                 </svg>
             </div>
             <div>
@@ -114,73 +144,91 @@
             </div>
         </div>
 
-        <!-- Zakładki -->
+        <!-- Zakładki nawigacyjne -->
         <nav class="flex items-center bg-zinc-900/90 p-1 rounded-xl border border-zinc-800 shrink-0">
             <button onclick="switchTab('map')" id="tab-btn-map" class="tab-btn flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-zinc-800 text-white shadow-sm transition whitespace-nowrap">
                 <svg class="w-4 h-4 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                    <circle cx="12" cy="10" r="3"/>
                 </svg>
                 <span>Mapa</span>
             </button>
             <button onclick="switchTab('garage')" id="tab-btn-garage" class="tab-btn flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white transition whitespace-nowrap">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                    <circle cx="7" cy="17" r="2"/>
+                    <path d="M9 17h6"/>
+                    <circle cx="17" cy="17" r="2"/>
                 </svg>
                 <span>Garaż</span>
             </button>
             <button onclick="switchTab('routes')" id="tab-btn-routes" class="tab-btn flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white transition whitespace-nowrap">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>
+                    <path d="m12 14 4-4"/>
+                    <path d="M3.34 19a10 10 0 1 1 17.32 0"/>
                 </svg>
                 <span>Telemetria</span>
             </button>
         </nav>
 
-        <!-- Mini Spotify Widget + Profil -->
+        <!-- SpotCrew Radio (Mini Spotify Widget) + Profil -->
         <div class="flex items-center gap-2.5 shrink-0">
-            <div class="hidden lg:flex items-center gap-3 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5">
-                <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                    <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
-                    </svg>
+            <div class="hidden xl:flex items-center gap-3 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5">
+                <div id="eq-indicator" class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-end justify-center gap-0.5 pb-1.5 shrink-0 eq-playing">
+                    <span class="w-1 bg-emerald-400 rounded-full h-2"></span>
+                    <span class="w-1 bg-emerald-400 rounded-full h-3"></span>
+                    <span class="w-1 bg-emerald-400 rounded-full h-1.5"></span>
                 </div>
-                <div class="w-36 overflow-hidden">
+                <div class="w-40 overflow-hidden">
                     <p id="spotify-track" class="text-xs font-semibold text-zinc-100 truncate">Night Drive — Synthwave</p>
-                    <p class="text-[10px] text-zinc-400 truncate">SpotCrew Radio • Spotify</p>
+                    <p class="text-[10px] text-zinc-400 truncate">SpotCrew Radio • Touring Mix</p>
                 </div>
                 <div class="flex items-center gap-1">
-                    <button onclick="prevTrack()" class="p-1 text-zinc-400 hover:text-white transition" title="Poprzedni">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+                    <button onclick="prevTrack()" class="p-1 text-zinc-400 hover:text-white transition" title="Poprzedni utwór">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polygon points="19 20 9 12 19 4 19 20"/>
+                            <line x1="5" y1="19" x2="5" y2="5"/>
+                        </svg>
                     </button>
                     <button onclick="togglePlay()" id="spotify-play-btn" class="p-1.5 rounded-full bg-emerald-500 text-black hover:bg-emerald-400 transition" title="Odtwórz / Pauza">
-                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="6" y="4" width="4" height="16"/>
+                            <rect x="14" y="4" width="4" height="16"/>
+                        </svg>
                     </button>
-                    <button onclick="nextTrack()" class="p-1 text-zinc-400 hover:text-white transition" title="Następny">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+                    <button onclick="nextTrack()" class="p-1 text-zinc-400 hover:text-white transition" title="Następny utwór">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polygon points="5 4 15 12 5 20 5 4"/>
+                            <line x1="19" y1="5" x2="19" y2="19"/>
+                        </svg>
                     </button>
                 </div>
             </div>
 
+            <!-- Profil kierowcy -->
             <div class="flex items-center gap-2 pl-1">
                 <div class="text-right hidden md:block">
                     <p class="text-xs font-semibold text-zinc-200 leading-none">Kierowca_KRK</p>
                     <p class="text-[11px] text-emerald-400 leading-none mt-1">● Online</p>
                 </div>
-                <div class="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center font-bold text-xs text-red-400">
+                <div class="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center font-bold text-xs text-red-400 shadow-inner">
                     B6
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- GŁÓWNA ZAWARTOŚĆ -->
+    <!-- GŁÓWNA ZAWARTOŚĆ APLIKACJI -->
     <main class="flex-1 relative">
 
-        <!-- WIDOK 1: PRAWDZIWA MAPA SPOTÓW -->
+        <!-- ========================================================= -->
+        <!-- WIDOK 1: INTERAKTYWNA MAPA SPOTÓW                         -->
+        <!-- ========================================================= -->
         <section id="view-map" class="block">
             <div id="map-wrapper">
-                <!-- Pasek filtrów na górze mapy -->
+                <!-- Pasek filtrów kategorii i narzędzi mapy -->
                 <div class="absolute top-3 left-3 right-3 z-[400] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                    <!-- Filtry spotów -->
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-1">
                         <button onclick="filterSpots('all')" data-filter="all" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-red-600 text-white shadow-lg transition whitespace-nowrap">
                             Wszystkie (5)
@@ -192,24 +240,35 @@
                             <span class="w-2 h-2 rounded-full bg-red-500"></span> Trasa widokowa / Touring
                         </button>
                         <button onclick="filterSpots('meet')" data-filter="meet" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-[#141418]/95 text-zinc-200 border border-zinc-700/80 hover:border-zinc-500 shadow-lg transition flex items-center gap-1.5 whitespace-nowrap">
-                            <span class="w-2 h-2 rounded-full bg-purple-400"></span> Nocny Spot
+                            <span class="w-2 h-2 rounded-full bg-purple-400"></span> Wieczorny Spot
                         </button>
                         <button onclick="filterSpots('service')" data-filter="service" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-[#141418]/95 text-zinc-200 border border-zinc-700/80 hover:border-zinc-500 shadow-lg transition flex items-center gap-1.5 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Warsztat / Hamownia
                         </button>
                     </div>
 
-                    <!-- Przełącznik stylu mapy + podpowiedź -->
+                    <!-- Kontrolki mapy: Moja pozycja + styl + podpowiedź -->
                     <div class="flex items-center gap-2 pointer-events-auto">
+                        <button onclick="locateMeOnMap()" class="flex items-center gap-1.5 bg-[#141418]/95 hover:bg-zinc-800 border border-zinc-700/80 px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-400 shadow-xl transition" title="Wyśrodkuj na mojej pozycji GPS">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M12 2v3"/><path d="M12 19v3"/>
+                                <path d="M2 12h3"/><path d="M19 12h3"/>
+                            </svg>
+                            <span>Moja pozycja</span>
+                        </button>
+
                         <div class="flex items-center bg-[#141418]/95 border border-zinc-700/80 rounded-xl p-1 shadow-xl">
                             <button onclick="setMapStyle('dark')" id="style-dark" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 text-white transition">Ciemna</button>
                             <button onclick="setMapStyle('satellite')" id="style-satellite" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition">Satelita</button>
                             <button onclick="setMapStyle('road')" id="style-road" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition">Drogowa</button>
                         </div>
 
-                        <div class="hidden md:flex items-center gap-2 bg-[#141418]/95 border border-zinc-700/80 px-3 py-1.5 rounded-xl text-xs text-zinc-300 shadow-xl">
+                        <div class="hidden 2xl:flex items-center gap-2 bg-[#141418]/95 border border-zinc-700/80 px-3 py-1.5 rounded-xl text-xs text-zinc-300 shadow-xl">
                             <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>
+                                <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+                                <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+                                <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>
                             </svg>
                             <span>Kliknij na mapie, aby dodać spot</span>
                         </div>
@@ -219,13 +278,15 @@
                 <!-- Kontener mapy Leaflet -->
                 <div id="map"></div>
 
-                <!-- Panel szczegółów wybranego spotu -->
+                <!-- Szuflada szczegółów wybranego spotu -->
                 <div id="spot-drawer" class="hidden absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:top-16 md:bottom-4 md:w-96 bg-[#131317]/95 backdrop-blur-xl border border-zinc-800 rounded-2xl shadow-2xl z-[450] flex flex-col overflow-hidden">
                     <div class="relative h-44 bg-zinc-900 shrink-0">
                         <img id="drawer-img" src="" alt="Spot" class="w-full h-full object-cover opacity-90" onerror="this.src='https://placehold.co/800x400/18181b/a1a1aa?text=SpotCrew+Spot'">
                         <div class="absolute inset-0 bg-gradient-to-t from-[#131317] via-transparent to-black/40"></div>
-                        <button onclick="closeDrawer()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center backdrop-blur-md transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        <button onclick="closeDrawer()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/65 hover:bg-black text-white flex items-center justify-center backdrop-blur-md transition" title="Zamknij">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
                         </button>
                         <span id="drawer-badge" class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide shadow"></span>
                         <div class="absolute bottom-3 left-4 right-4">
@@ -237,6 +298,7 @@
                     <div class="p-4 flex-1 overflow-y-auto space-y-4">
                         <p id="drawer-desc" class="text-sm text-zinc-300 leading-relaxed"></p>
 
+                        <!-- Siatka parametrów miejscówki -->
                         <div class="grid grid-cols-3 gap-2 bg-zinc-900/90 p-2.5 rounded-xl border border-zinc-800/80 text-center">
                             <div>
                                 <p class="text-[10px] uppercase text-zinc-500 font-semibold">Nawierzchnia</p>
@@ -252,41 +314,59 @@
                             </div>
                         </div>
 
+                        <!-- Lista zameldowanych aut -->
                         <div>
                             <div class="flex items-center justify-between mb-2">
                                 <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Auta na tym spocie</h4>
-                                <button onclick="openCheckinModal()" class="text-xs text-red-400 hover:text-red-300 font-semibold flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                                    + Wrzuć swoje auto
+                                <button onclick="openCheckinModal()" class="text-xs text-red-400 hover:text-red-300 font-semibold flex items-center gap-1 transition">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                                        <circle cx="12" cy="13" r="3"/>
+                                    </svg>
+                                    + Zamelduj swoje auto
                                 </button>
                             </div>
                             <div id="drawer-cars" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Stopka szuflady: klauzula bezpieczeństwa + nawigacja -->
                     <div class="p-3 bg-zinc-950 border-t border-zinc-800/80 space-y-2 shrink-0">
+                        <p class="text-[10px] text-center text-zinc-400">SpotCrew promuje bezpieczną jazdę zgodną z przepisami ruchu drogowego.</p>
                         <div class="grid grid-cols-2 gap-2">
                             <a id="nav-google" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
-                                <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                                <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+                                </svg>
                                 Google Maps
                             </a>
                             <a id="nav-waze" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white transition">
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                                </svg>
                                 Nawiguj w Waze
                             </a>
                         </div>
-                        <p class="text-[10px] text-center text-zinc-500">SpotCrew promuje kulturę motoryzacyjną — zawsze jedź zgodnie z przepisami RD.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- WIDOK 2: WIRTUALNY GARAŻ -->
+        <!-- ========================================================= -->
+        <!-- WIDOK 2: WIRTUALNY GARAŻ                                  -->
+        <!-- ========================================================= -->
         <section id="view-garage" class="hidden max-w-5xl mx-auto p-4 md:p-8 space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
                 <div>
                     <h1 class="text-2xl font-extrabold text-white tracking-tight">Twój Wirtualny Garaż</h1>
-                    <p class="text-sm text-zinc-400 mt-1">Wizytówka Twoich aut — udostępnij link na zlocie lub podepnij pod swój profil w SpotCrew.</p>
+                    <p class="text-sm text-zinc-400 mt-1">Wizytówka Twoich projektów — prowadź dziennik serwisowy, listę modyfikacji i prezentuj auta na zlotach SpotCrew.</p>
                 </div>
                 <button onclick="openNewCarModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-semibold text-white shadow-lg shadow-red-600/20 transition self-start">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
                     Dodaj auto do garażu
                 </button>
             </div>
@@ -294,55 +374,76 @@
             <div id="garage-container" class="space-y-6"></div>
         </section>
 
-        <!-- WIDOK 3: TRASY I TELEMETRIA GPS -->
+        <!-- ========================================================= -->
+        <!-- WIDOK 3: PRAWDZIWY GPS & TELEMETRIA TOURING               -->
+        <!-- ========================================================= -->
         <section id="view-routes" class="hidden max-w-5xl mx-auto p-4 md:p-8 space-y-6">
             <div class="bg-gradient-to-br from-zinc-900 to-[#121216] border border-zinc-800 rounded-2xl p-5 md:p-6 shadow-xl">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
                     <div>
                         <div class="flex items-center gap-2">
                             <span id="gps-live-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span>
-                            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Rejestrator Tras Turystycznych & Eco-Smoothness</span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Rejestrator Tras Turystycznych & Telemetria GPS</span>
                         </div>
-                        <h2 class="text-xl font-extrabold text-white mt-1">Nagraj trasę krajobrazową i sprawdź płynność jazdy</h2>
-                        <p class="text-xs text-zinc-400 mt-1">Pomiar ma charakter wyłącznie turystyczny i szkoleniowy — na drogach publicznych obowiązują ograniczenia prędkości.</p>
-                    </div>
-                        <h2 class="text-xl font-extrabold text-white mt-1">Nagraj trasę lub sprawdź płynność jazdy</h2>
+                        <h2 class="text-xl font-extrabold text-white mt-1">Zapisuj trasy widokowe z prawdziwego GPS telefonu</h2>
+                        <p id="gps-coords-status" class="text-xs text-zinc-400 mt-1">Gotowy do odczytu z modułu GPS urządzenia (wymaga zgody na lokalizację).</p>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <button onclick="toggleTelemetry()" id="btn-telemetry" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                            Start Symulacji GPS
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="toggleRealGPS()" id="btn-real-gps" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg shadow-emerald-600/20 transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                            </svg>
+                            <span>Start GPS na żywo</span>
+                        </button>
+                        <button onclick="toggleDemoTelemetry()" id="btn-demo-gps" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 border border-zinc-700 transition">
+                            Tryb Demo
                         </button>
                         <button onclick="openSaveRouteModal()" id="btn-save-route" class="hidden px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white flex items-center gap-2 transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                            Zapisz trasę
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                                <polyline points="17 21 17 13 7 13 7 21"/>
+                                <polyline points="7 3 7 8 15 8"/>
+                            </svg>
+                            <span>Zapisz trasę</span>
                         </button>
                     </div>
                 </div>
 
+                <!-- 4 Zegary telemetrii -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
                         <p class="text-xs text-zinc-500 uppercase font-semibold">Prędkość GPS</p>
                         <p class="text-3xl font-extrabold font-mono-num text-white mt-1"><span id="tel-speed">0</span> <span class="text-sm font-normal text-zinc-400">km/h</span></p>
                     </div>
                     <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
-                        <p class="text-xs text-zinc-500 uppercase font-semibold">Przeciążenie boczne</p>
-                        <p class="text-3xl font-extrabold font-mono-num text-red-500 mt-1"><span id="tel-gforce">0.00</span> <span class="text-sm font-normal text-zinc-400">G</span></p>
+                        <p class="text-xs text-zinc-500 uppercase font-semibold">Dokładność GPS</p>
+                        <p class="text-3xl font-extrabold font-mono-num text-amber-400 mt-1"><span id="tel-acc">—</span> <span class="text-sm font-normal text-zinc-400">m</span></p>
                     </div>
                     <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
-                        <p class="text-xs text-zinc-500 uppercase font-semibold">Dystans odcinka</p>
-                        <p class="text-3xl font-extrabold font-mono-num text-sky-400 mt-1"><span id="tel-dist">0.0</span> <span class="text-sm font-normal text-zinc-400">km</span></p>
+                        <p class="text-xs text-zinc-500 uppercase font-semibold">Dystans trasy</p>
+                        <p class="text-3xl font-extrabold font-mono-num text-sky-400 mt-1"><span id="tel-dist">0.00</span> <span class="text-sm font-normal text-zinc-400">km</span></p>
                     </div>
                     <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
                         <p class="text-xs text-zinc-500 uppercase font-semibold">Czas przejazdu</p>
                         <p id="tel-time" class="text-3xl font-extrabold font-mono-num text-emerald-400 mt-1">00:00</p>
                     </div>
                 </div>
+
+                <!-- Wskazówka iOS + klauzula bezpieczeństwa -->
+                <div class="mt-4 bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-zinc-400">
+                    <svg class="w-4 h-4 text-sky-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="16" x2="12" y2="12"/>
+                        <line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                    <p><strong class="text-zinc-200">Wskazówka na iPhone i bezpieczeństwo:</strong> Podczas nagrywania trasy trzymaj ekran włączony (np. w uchwycie samochodowym), aby iOS nie usypiał odczytu GPS w tle. Na drogach publicznych zawsze przestrzegaj obowiązujących ograniczeń prędkości i przepisów ruchu drogowego.</p>
+                </div>
             </div>
 
+            <!-- Lista zapisanych i polecanych tras -->
             <div>
-                <h3 class="text-lg font-bold text-white mb-3">Polecane trasy widokowe i zlotowe ekipy</h3>
+                <h3 class="text-lg font-bold text-white mb-3">Polecane trasy widokowe i przejazdy ekipy</h3>
                 <div id="routes-list" class="grid md:grid-cols-2 gap-4"></div>
             </div>
 
@@ -353,83 +454,87 @@
 
     </main>
 
-    <!-- MODAL: DODAJ NOWY SPOT -->
+    <!-- ========================================================= -->
+    <!-- MODALE (BEZ ALERT() I PROMPT())                           -->
+    <!-- ========================================================= -->
+
+    <!-- MODAL 1: DODAJ NOWY SPOT -->
     <div id="modal-spot" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
         <div class="bg-[#151519] border border-zinc-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-bold text-white">Dodaj nowy spot na mapę</h3>
                 <button onclick="closeSpotModal()" class="text-zinc-400 hover:text-white">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
                 </button>
             </div>
             <p id="new-spot-coords-label" class="text-xs font-mono-num text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg"></p>
-            
+
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-zinc-400 mb-1">Nazwa miejscówki</label>
-                    <input id="spot-input-name" type="text" placeholder="np. Parking dachowy / Zakręty Ojców" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+                    <input id="spot-input-name" type="text" placeholder="np. Punkt widokowy Skałki / Parking dachowy" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-zinc-400 mb-1">Kategoria</label>
                     <select id="spot-input-type" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
                         <option value="photo">Miejscówka na foty</option>
                         <option value="route">Trasa widokowa / Touring</option>
-                        <option value="meet">Spot / Zlot (kulturalny)</option>
-                        <option value="service">Warsztat / Hamownia / Tor treningowy</option>
+                        <option value="meet">Wieczorny Spot / Zlot</option>
+                        <option value="service">Warsztat / Hamownia / Myjnia</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-zinc-400 mb-1">Opis i wskazówki dla ekipy</label>
-                    <textarea id="spot-input-desc" rows="3" placeholder="Walory widokowe, jakość nawierzchni, dostępność parkingu, oświetlenie..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"></textarea>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-zinc-400 mb-1">Opis i wskazówki dla ekipy</label>
-                    <textarea id="spot-input-desc" rows="3" placeholder="Jaki asfalt, o której najlepiej wpadać, czy jest oświetlenie..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"></textarea>
+                    <textarea id="spot-input-desc" rows="3" placeholder="Walory widokowe, jakość nawierzchni, dostępność miejsc parkingowych, oświetlenie..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"></textarea>
                 </div>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeSpotModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-700">Anuluj</button>
-                <button onclick="confirmAddSpot()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500">Zapisz na mapie</button>
+                <button onclick="closeSpotModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-700 transition">Anuluj</button>
+                <button onclick="confirmAddSpot()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500 transition">Zapisz na mapie</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL: ZAMELDUJ AUTO NA SPOCIE -->
+    <!-- MODAL 2: ZAMELDUJ AUTO NA SPOCIE -->
     <div id="modal-checkin" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
         <div class="bg-[#151519] border border-zinc-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-bold text-white">Zamelduj swoje auto na spocie</h3>
                 <button onclick="closeCheckinModal()" class="text-zinc-400 hover:text-white">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
                 </button>
             </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-semibold text-zinc-400 mb-1">Krótki komentarz / warunki na miejscu</label>
-                    <input id="checkin-note-input" type="text" value="Wieczorny przelot zaliczony — świetny klimat!" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
-                </div>
+            <div>
+                <label class="block text-xs font-semibold text-zinc-400 mb-1">Krótki komentarz / warunki na miejscu</label>
+                <input id="checkin-note-input" type="text" value="Wieczorny cruising zaliczony — świetny klimat!" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeCheckinModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300">Anuluj</button>
-                <button onclick="confirmCheckin()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500">Dodaj meldunek</button>
+                <button onclick="closeCheckinModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-700 transition">Anuluj</button>
+                <button onclick="confirmCheckin()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500 transition">Dodaj meldunek</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL: DODAJ MODYFIKACJĘ DO AUTA -->
+    <!-- MODAL 3: DODAJ MODYFIKACJĘ DO AUTA -->
     <div id="modal-mod" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
         <div class="bg-[#151519] border border-zinc-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-white">Dodaj modyfikację / serwis</h3>
+                <h3 class="text-lg font-bold text-white">Dodaj modyfikację / wpis serwisowy</h3>
                 <button onclick="closeModModal()" class="text-zinc-400 hover:text-white">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
                 </button>
             </div>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-zinc-400 mb-1">Kategoria</label>
-                    <select id="mod-input-cat" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <select id="mod-input-cat" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
                         <option value="Silnik">Silnik / Mechanika</option>
                         <option value="Wizualne">Wizualne / Bodykit</option>
                         <option value="Zawieszenie">Zawieszenie / Hamulce</option>
@@ -438,74 +543,80 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-zinc-400 mb-1">Co zostało zrobione?</label>
-                    <input id="mod-input-text" type="text" placeholder="np. Downpipe 2.75 cala + mapa na 210 KM" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <input id="mod-input-text" type="text" placeholder="np. Wymiana wkładu MAF + serwis olejowy Motul 5W40" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeModModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300">Anuluj</button>
-                <button onclick="confirmAddMod()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white">Dodaj do listy</button>
+                <button onclick="closeModModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-700 transition">Anuluj</button>
+                <button onclick="confirmAddMod()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500 transition">Dodaj do listy</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL: DODAJ NOWE AUTO -->
+    <!-- MODAL 4: DODAJ NOWE AUTO DO GARAŻU -->
     <div id="modal-car" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
         <div class="bg-[#151519] border border-zinc-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-bold text-white">Nowy projekt w garażu</h3>
                 <button onclick="closeCarModal()" class="text-zinc-400 hover:text-white">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
                 </button>
             </div>
             <div class="space-y-3">
-                <input id="car-input-name" type="text" placeholder="Marka i model (np. BMW E46 330Ci)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+                <input id="car-input-name" type="text" placeholder="Marka i model (np. Audi A3 8L 1.8T)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
                 <div class="grid grid-cols-2 gap-2">
-                    <input id="car-input-engine" type="text" placeholder="Silnik (np. M54B30)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
-                    <input id="car-input-power" type="text" placeholder="Moc (np. 231 KM)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <input id="car-input-engine" type="text" placeholder="Silnik (np. AUM / BFB)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+                    <input id="car-input-power" type="text" placeholder="Moc (np. 190 KM)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
                 </div>
-                <input id="car-input-year" type="text" placeholder="Rocznik (np. 2002)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+                <input id="car-input-year" type="text" placeholder="Rocznik (np. 2003)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+                <input id="car-input-img" type="url" placeholder="Link do zdjęcia (opcjonalnie)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeCarModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300">Anuluj</button>
-                <button onclick="confirmAddCar()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white">Zapisz auto</button>
+                <button onclick="closeCarModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-700 transition">Anuluj</button>
+                <button onclick="confirmAddCar()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500 transition">Zapisz auto</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL: ZAPISZ TRASĘ -->
+    <!-- MODAL 5: ZAPISZ NAGRANĄ TRASĘ -->
     <div id="modal-route" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
         <div class="bg-[#151519] border border-zinc-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-bold text-white">Zapisz nagraną trasę</h3>
                 <button onclick="closeRouteModal()" class="text-zinc-400 hover:text-white">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
                 </button>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-zinc-400 mb-1">Nazwa odcinka</label>
+                <label class="block text-xs font-semibold text-zinc-400 mb-1">Nazwa trasy widokowej</label>
                 <input id="route-name-input" type="text" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeRouteModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300">Anuluj</button>
-                <button onclick="confirmSaveRoute()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500">Zapisz trasę</button>
+                <button onclick="closeRouteModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-300 hover:bg-zinc-700 transition">Anuluj</button>
+                <button onclick="confirmSaveRoute()" class="px-4 py-2 rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-500 transition">Zapisz trasę</button>
             </div>
         </div>
     </div>
 
-    <!-- TOAST -->
-    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[700] bg-zinc-900 border border-zinc-700 text-white px-4 py-2 rounded-full shadow-2xl text-xs font-semibold opacity-0 pointer-events-none transition-opacity duration-300">
+    <!-- POWIADOMIENIE TOAST -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[700] bg-zinc-900 border border-zinc-700 text-white px-4 py-2.5 rounded-full shadow-2xl text-xs font-semibold opacity-0 pointer-events-none transition-opacity duration-300">
         Zapisano!
     </div>
 
     <script>
+        // --- POWIADOMIENIA TOAST ---
         function showToast(msg) {
             const t = document.getElementById('toast');
             t.textContent = msg;
             t.classList.remove('opacity-0');
-            setTimeout(() => t.classList.add('opacity-0'), 2400);
+            setTimeout(() => t.classList.add('opacity-0'), 2600);
         }
 
-        // --- DANE STARTOWE ---
+        // --- DANE STARTOWE (BEZPIECZNE WIZERUNKOWO, TOURING & ZLOTY) ---
         const defaultSpots = [
             {
                 id: 1,
@@ -513,14 +624,14 @@
                 type: "route",
                 lat: 50.1685,
                 lng: 19.8322,
-                desc: "Malownicza trasa touringowa wzdłuż doliny z bardzo dobrą nawierzchnią i licznymi zatoczkami widokowymi. Idealna na spokojny niedzielny przejazd.",
+                desc: "Malownicza trasa touringowa wzdłuż doliny z bardzo dobrą nawierzchnią i licznymi zatoczkami widokowymi. Idealna na spokojny weekendowy przejazd o poranku.",
                 asphalt: "9.5/10",
-                traffic: "Spokojny wieczorem",
+                traffic: "Niski rano",
                 rating: "4.9 ★",
                 img: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
                 cars: [
                     { user: "Kierowca_KRK", car: "Audi A4 B6 1.8T BFB", note: "Świetne widoki i równy asfalt na całej długości." },
-                    { user: "Marek_E92", car: "BMW 335i N54", note: "Warto zatrzymać się przy skałach na krótką przerwę." }
+                    { user: "Marek_E92", car: "BMW 335i N54", note: "Warto zatrzymać się przy skałach na krótką przerwę i kawę." }
                 ]
             },
             {
@@ -540,17 +651,17 @@
             },
             {
                 id: 3,
-                name: "Spot Ekipy — Strefa Komercyjna",
+                name: "Wieczorny Spot — Strefa Biznesowa",
                 type: "meet",
                 lat: 50.0890,
                 lng: 19.9120,
-                desc: "Duży, dobrze oświetlony parking z dala od osiedli mieszkaniowych. Piątkowe spotkania od 21:00 — pełna kultura, zero hałasowania i palenia gumy.",
+                desc: "Duży, dobrze oświetlony parking z dala od zabudowań mieszkalnych. Piątkowe spotkania od 21:00 — pełna kultura, rozmowy o projektach, zero hałasowania.",
                 asphalt: "8.5/10",
-                traffic: "Niskie",
+                traffic: "Spokojnie",
                 rating: "4.7 ★",
                 img: "https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=800&q=80",
                 cars: [
-                    { user: "VAG_Squad", car: "Seat Ibiza FR", note: "Dobre światło LED pod zdjęcia statyczne." }
+                    { user: "VAG_Squad", car: "Seat Ibiza FR", note: "Dobre oświetlenie LED pod zdjęcia po zmroku." }
                 ]
             },
             {
@@ -559,7 +670,7 @@
                 type: "photo",
                 lat: 50.0375,
                 lng: 19.9115,
-                desc: "Kultowy punkt na szybkie wieczorne ujęcia z oświetleniem miejskim w tle.",
+                desc: "Kultowy punkt na szybkie wieczorne ujęcia z panoramą oświetlonego miasta w tle.",
                 asphalt: "9.0/10",
                 traffic: "Średnie",
                 rating: "4.6 ★",
@@ -592,8 +703,9 @@
                 mods: [
                     { cat: "Wizualne", text: "Zderzak przód S-Line + grill plaster miodu bez znaczka" },
                     { cat: "Wizualne", text: "Reflektory soczewkowe ringi + zaciski hamulcowe w kolorze czerwonym" },
-                    { cat: "Silnik", text: "Nowy wkład przepływomierza MAF + szczelność dolotu i podciśnień" },
-                    { cat: "Zawieszenie", text: "Obniżone zawieszenie sportowe + dystanse kół" }
+                    { cat: "Silnik", text: "Nowy wkład przepływomierza MAF + pełna szczelność dolotu i podciśnień" },
+                    { cat: "Zawieszenie", text: "Obniżone zawieszenie sportowe Eibach + dystanse kół 15 mm" },
+                    { cat: "Wnętrze", text: "Fotele kubełkowe S-Line + kierownica trójramienna perforowana" }
                 ]
             }
         ];
@@ -603,34 +715,46 @@
                 id: 201,
                 name: "Pętla Jurajska: Modlnica → Ojców → Pieskowa Skała",
                 distance: "28.4 km",
-                corners: "Trasa widokowa",
+                pointsLabel: "Trasa widokowa",
                 author: "Kierowca_KRK",
                 smoothness: "96% płynności"
             },
             {
                 id: 202,
-                name: "Wieczorny przejazd krajobrazowy + punkty widokowe",
+                name: "Wieczorny cruising po punktach widokowych",
                 distance: "41.0 km",
-                corners: "Touring / Panorama",
+                pointsLabel: "Touring / Panorama",
                 author: "Marek_E92",
                 smoothness: "92% płynności"
             }
         ];
 
-        // --- STAN APLIKACJI ---
-        let spots = JSON.parse(localStorage.getItem('spotcrew_spots')) || defaultSpots;
-        let garage = JSON.parse(localStorage.getItem('spotcrew_garage')) || defaultGarage;
-        let routes = JSON.parse(localStorage.getItem('spotcrew_routes')) || defaultRoutes;
+        // --- STAN APLIKACJI Z ZAPISYWANIEM W LOCALSTORAGE ---
+        let spots = [];
+        let garage = [];
+        let routes = [];
+
+        try {
+            spots = JSON.parse(localStorage.getItem('spotcrew_spots_v3')) || defaultSpots;
+            garage = JSON.parse(localStorage.getItem('spotcrew_garage_v3')) || defaultGarage;
+            routes = JSON.parse(localStorage.getItem('spotcrew_routes_v3')) || defaultRoutes;
+        } catch (e) {
+            spots = defaultSpots;
+            garage = defaultGarage;
+            routes = defaultRoutes;
+        }
+
         let selectedSpotId = null;
         let pendingCoords = null;
         let activeCarIdForMod = null;
 
-        // --- MINI ODTWARZACZ SPOTIFY ---
+        // --- SPOTCREW RADIO (MINI SPOTIFY WIDGET) ---
         const tracks = [
             "Night Drive — Synthwave",
             "Kavinsky — Nightcall",
-            "Tokyo Drift — Teriyaki Boyz",
-            "Midnight City — M83"
+            "Midnight City — M83",
+            "Chill Cruising — Lo-Fi Beats",
+            "Sunset Boulevard — Retrowave"
         ];
         let trackIdx = 0;
         let isPlaying = true;
@@ -638,28 +762,37 @@
         function nextTrack() {
             trackIdx = (trackIdx + 1) % tracks.length;
             document.getElementById('spotify-track').textContent = tracks[trackIdx];
-            showToast('Następny utwór: ' + tracks[trackIdx]);
+            showToast('Utwór: ' + tracks[trackIdx]);
         }
 
         function prevTrack() {
             trackIdx = (trackIdx - 1 + tracks.length) % tracks.length;
             document.getElementById('spotify-track').textContent = tracks[trackIdx];
-            showToast('Poprzedni utwór: ' + tracks[trackIdx]);
+            showToast('Utwór: ' + tracks[trackIdx]);
         }
 
         function togglePlay() {
             isPlaying = !isPlaying;
             const btn = document.getElementById('spotify-play-btn');
+            const eq = document.getElementById('eq-indicator');
             btn.innerHTML = isPlaying
                 ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
                 : '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-            showToast(isPlaying ? 'Odtwarzanie Spotify' : 'Pauza Spotify');
+            if (isPlaying) {
+                eq.classList.add('eq-playing');
+            } else {
+                eq.classList.remove('eq-playing');
+            }
+            showToast(isPlaying ? 'SpotCrew Radio: Odtwarzanie' : 'SpotCrew Radio: Pauza');
         }
 
-        // --- PRAWDZIWA MAPA LEAFLET + ESRI / ARCGIS ---
+        // --- INICJALIZACJA MAPY LEAFLET + ESRI ARCGIS ---
         let map = null;
         let markersLayer = null;
         let layers = {};
+        let userMarker = null;
+        let recordedPolyline = null;
+        let recordedCoords = [];
 
         const typeStyles = {
             photo: {
@@ -672,11 +805,11 @@
                 color: '#ef4444',
                 label: 'Trasa widokowa / Touring',
                 badgeClass: 'bg-red-600 text-white',
-                svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>'
+                svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>'
             },
             meet: {
                 color: '#a855f7',
-                label: 'Nocny Spot',
+                label: 'Wieczorny Spot',
                 badgeClass: 'bg-purple-600 text-white',
                 svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
             },
@@ -688,60 +821,60 @@
             }
         };
 
-        function initRealMap() {
+        function initMap() {
             if (!window.L) {
-                setTimeout(initRealMap, 150);
+                setTimeout(initMap, 150);
                 return;
             }
 
-            map = L.map('map', {
-                zoomControl: false
-            }).setView([50.105, 19.875], 11);
+            try {
+                map = L.map('map', { zoomControl: false }).setView([50.105, 19.875], 11);
+                L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
-            L.control.zoom({ position: 'bottomleft' }).addTo(map);
+                layers = {
+                    darkBase: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri',
+                        maxZoom: 16
+                    }),
+                    darkLabels: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                        maxZoom: 16
+                    }),
+                    satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri',
+                        maxZoom: 18
+                    }),
+                    road: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri',
+                        maxZoom: 18
+                    })
+                };
 
-            layers = {
-                darkBase: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-                    attribution: 'Tiles &copy; Esri',
-                    maxZoom: 16
-                }),
-                darkLabels: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-                    maxZoom: 16
-                }),
-                satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                    attribution: 'Tiles &copy; Esri',
-                    maxZoom: 18
-                }),
-                road: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                    attribution: 'Tiles &copy; Esri',
-                    maxZoom: 18
-                })
-            };
+                layers.darkBase.addTo(map);
+                layers.darkLabels.addTo(map);
 
-            layers.darkBase.addTo(map);
-            layers.darkLabels.addTo(map);
+                markersLayer = L.layerGroup().addTo(map);
+                recordedPolyline = L.polyline([], { color: '#ef4444', weight: 4, opacity: 0.9 }).addTo(map);
 
-            markersLayer = L.layerGroup().addTo(map);
-            renderMarkers('all');
+                renderMarkers('all');
 
-            map.on('click', (e) => {
-                pendingCoords = e.latlng;
-                document.getElementById('new-spot-coords-label').textContent = `Współrzędne: ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
-                document.getElementById('modal-spot').classList.remove('hidden');
-            });
+                map.on('click', (e) => {
+                    pendingCoords = e.latlng;
+                    document.getElementById('new-spot-coords-label').textContent = `Współrzędne: ${e.latlng.lat.toFixed(5)}° N, ${e.latlng.lng.toFixed(5)}° E`;
+                    document.getElementById('modal-spot').classList.remove('hidden');
+                });
 
-            window.addEventListener('resize', () => map && map.invalidateSize());
-            setTimeout(() => map.invalidateSize(), 200);
-            setTimeout(() => map.invalidateSize(), 600);
+                window.addEventListener('resize', () => map && map.invalidateSize());
+                setTimeout(() => map.invalidateSize(), 200);
+                setTimeout(() => map.invalidateSize(), 600);
+            } catch (err) {
+                console.error('Błąd inicjalizacji mapy:', err);
+            }
         }
 
         function setMapStyle(style) {
             if (!map) return;
             const mapEl = document.getElementById('map');
-            map.removeLayer(layers.darkBase);
-            map.removeLayer(layers.darkLabels);
-            map.removeLayer(layers.satellite);
-            map.removeLayer(layers.road);
+            Object.values(layers).forEach(l => map.removeLayer(l));
             mapEl.classList.remove('dark-road-tiles');
 
             ['style-dark', 'style-satellite', 'style-road'].forEach(id => {
@@ -763,6 +896,42 @@
             }
         }
 
+        function updateUserPositionOnMap(lat, lng, center = false) {
+            if (!map) return;
+            if (!userMarker) {
+                const icon = L.divIcon({
+                    html: '<div class="user-gps-dot"></div>',
+                    className: '',
+                    iconSize: [18, 18],
+                    iconAnchor: [9, 9]
+                });
+                userMarker = L.marker([lat, lng], { icon }).addTo(map).bindPopup('Twoja aktualna pozycja GPS');
+            } else {
+                userMarker.setLatLng([lat, lng]);
+            }
+            if (center) {
+                map.flyTo([lat, lng], 14, { duration: 0.8 });
+            }
+        }
+
+        function locateMeOnMap() {
+            if (!navigator.geolocation) {
+                showToast('Twoja przeglądarka nie obsługuje GPS.');
+                return;
+            }
+            showToast('Pobieranie lokalizacji GPS...');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    updateUserPositionOnMap(pos.coords.latitude, pos.coords.longitude, true);
+                    showToast('Wyśrodkowano na Twojej pozycji!');
+                },
+                (err) => {
+                    showToast('Brak dostępu do GPS: ' + err.message);
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
         function renderMarkers(filter = 'all') {
             if (!markersLayer) return;
             markersLayer.clearLayers();
@@ -770,11 +939,7 @@
 
             filtered.forEach(spot => {
                 const st = typeStyles[spot.type] || typeStyles.photo;
-                const html = `
-                    <div class="custom-pin" style="background:${st.color}; width:36px; height:36px;">
-                        ${st.svg}
-                    </div>
-                `;
+                const html = `<div class="custom-pin" style="background:${st.color}; width:36px; height:36px;">${st.svg}</div>`;
                 const icon = L.divIcon({
                     html: html,
                     className: '',
@@ -812,7 +977,10 @@
             const name = document.getElementById('spot-input-name').value.trim();
             const type = document.getElementById('spot-input-type').value;
             const desc = document.getElementById('spot-input-desc').value.trim();
-            if (!name || !pendingCoords) return;
+            if (!name || !pendingCoords) {
+                showToast('Wpisz nazwę miejscówki!');
+                return;
+            }
 
             const newSpot = {
                 id: Date.now(),
@@ -822,7 +990,7 @@
                 lng: pendingCoords.lng,
                 desc: desc || "Nowa miejscówka dodana przez społeczność SpotCrew.",
                 asphalt: "8.5/10",
-                traffic: "Do sprawdzenia",
+                traffic: "Spokojnie",
                 rating: "5.0 ★",
                 img: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
                 cars: [
@@ -831,7 +999,7 @@
             };
 
             spots.push(newSpot);
-            localStorage.setItem('spotcrew_spots', JSON.stringify(spots));
+            localStorage.setItem('spotcrew_spots_v3', JSON.stringify(spots));
             document.getElementById('spot-input-name').value = '';
             document.getElementById('spot-input-desc').value = '';
             closeSpotModal();
@@ -902,7 +1070,7 @@
                 car: garage[0] ? `${garage[0].name} (${garage[0].engine})` : "Audi A4 B6 Avant",
                 note: note || "Meldunek na spocie!"
             });
-            localStorage.setItem('spotcrew_spots', JSON.stringify(spots));
+            localStorage.setItem('spotcrew_spots_v3', JSON.stringify(spots));
             closeCheckinModal();
             openSpotDrawer(spot.id);
             showToast('Zameldowano auto na spocie!');
@@ -927,7 +1095,7 @@
             }
         }
 
-        // --- RENDEROWANIE GARAŻU ---
+        // --- WIRTUALNY GARAŻ ---
         function renderGarage() {
             const container = document.getElementById('garage-container');
             container.innerHTML = garage.map(car => `
@@ -943,10 +1111,15 @@
                                 <div class="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <h2 class="text-xl font-extrabold text-white">${car.name}</h2>
-                                        <p class="text-sm text-red-400 font-semibold mt-0.5">${car.engine} • ${car.power}</p>
+                                        <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-red-500/15 text-red-400 border border-red-500/25">${car.engine}</span>
+                                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-zinc-800 text-zinc-200 border border-zinc-700">${car.power}</span>
+                                        </div>
                                     </div>
                                     <button onclick="openModModal(${car.id})" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white flex items-center gap-1.5 transition">
-                                        <svg class="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                                        <svg class="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                                        </svg>
                                         + Dodaj mod
                                     </button>
                                 </div>
@@ -954,10 +1127,17 @@
                                 <div class="mt-4 space-y-2">
                                     <p class="text-xs font-bold uppercase tracking-wider text-zinc-500">Lista modyfikacji i serwisu (${car.mods.length})</p>
                                     <div class="space-y-2">
-                                        ${car.mods.map(m => `
-                                            <div class="flex items-start gap-2.5 bg-zinc-900/90 border border-zinc-800/80 rounded-xl px-3 py-2">
-                                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/20 shrink-0 mt-0.5">${m.cat}</span>
-                                                <span class="text-sm text-zinc-200">${m.text}</span>
+                                        ${car.mods.map((m, idx) => `
+                                            <div class="flex items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800/80 rounded-xl px-3 py-2 group">
+                                                <div class="flex items-start gap-2.5">
+                                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/20 shrink-0 mt-0.5">${m.cat}</span>
+                                                    <span class="text-sm text-zinc-200">${m.text}</span>
+                                                </div>
+                                                <button onclick="deleteMod(${car.id}, ${idx})" class="text-zinc-600 hover:text-red-400 transition p-1" title="Usuń wpis">
+                                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                                                    </svg>
+                                                </button>
                                             </div>
                                         `).join('')}
                                     </div>
@@ -967,6 +1147,15 @@
                     </div>
                 </div>
             `).join('');
+        }
+
+        function deleteMod(carId, modIdx) {
+            const car = garage.find(c => c.id === carId);
+            if (!car) return;
+            car.mods.splice(modIdx, 1);
+            localStorage.setItem('spotcrew_garage_v3', JSON.stringify(garage));
+            renderGarage();
+            showToast('Usunięto wpis z listy.');
         }
 
         function openModModal(carId) {
@@ -981,14 +1170,17 @@
         function confirmAddMod() {
             const cat = document.getElementById('mod-input-cat').value;
             const text = document.getElementById('mod-input-text').value.trim();
-            if (!text) return;
+            if (!text) {
+                showToast('Opisz wykonaną modyfikację lub serwis!');
+                return;
+            }
 
             const car = garage.find(c => c.id === activeCarIdForMod);
             if (car) {
                 car.mods.push({ cat, text });
-                localStorage.setItem('spotcrew_garage', JSON.stringify(garage));
+                localStorage.setItem('spotcrew_garage_v3', JSON.stringify(garage));
                 renderGarage();
-                showToast('Dodano modyfikację!');
+                showToast('Dodano wpis do garażu!');
             }
             document.getElementById('mod-input-text').value = '';
             closeModModal();
@@ -1004,68 +1196,187 @@
 
         function confirmAddCar() {
             const name = document.getElementById('car-input-name').value.trim();
-            if (!name) return;
+            if (!name) {
+                showToast('Podaj markę i model auta!');
+                return;
+            }
 
+            const customImg = document.getElementById('car-input-img').value.trim();
             garage.push({
                 id: Date.now(),
                 name,
                 engine: document.getElementById('car-input-engine').value.trim() || "Seria",
                 power: document.getElementById('car-input-power').value.trim() || "—",
                 year: document.getElementById('car-input-year').value.trim() || "2020",
-                img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=80",
+                img: customImg || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=80",
                 mods: [{ cat: "Seria", text: "Dodano do wirtualnego garażu SpotCrew" }]
             });
-            localStorage.setItem('spotcrew_garage', JSON.stringify(garage));
+            localStorage.setItem('spotcrew_garage_v3', JSON.stringify(garage));
             document.getElementById('car-input-name').value = '';
             document.getElementById('car-input-engine').value = '';
             document.getElementById('car-input-power').value = '';
             document.getElementById('car-input-year').value = '';
+            document.getElementById('car-input-img').value = '';
             closeCarModal();
             renderGarage();
             showToast('Dodano auto do garażu!');
         }
 
-        // --- TELEMETRIA I TRASY ---
-        let telInterval = null;
+        // --- PRAWDZIWY GPS (WATCHPOSITION + HAVERSINE + RYSOWANIE TRASY) + TRYB DEMO ---
+        let watchId = null;
+        let timerInterval = null;
+        let demoInterval = null;
         let telSeconds = 0;
         let telDist = 0;
+        let lastCoords = null;
 
-        function toggleTelemetry() {
-            const btn = document.getElementById('btn-telemetry');
-            const dot = document.getElementById('gps-live-dot');
-            const saveBtn = document.getElementById('btn-save-route');
+        function calcDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
 
-            if (telInterval) {
-                clearInterval(telInterval);
-                telInterval = null;
-                btn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Wznów GPS`;
-                btn.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
-                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
-                saveBtn.classList.remove('hidden');
-            } else {
-                btn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg> Zatrzymaj zapis`;
-                btn.className = "px-4 py-2.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
-                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                telSeconds++;
+                const mins = String(Math.floor(telSeconds / 60)).padStart(2, '0');
+                const secs = String(telSeconds % 60).padStart(2, '0');
+                document.getElementById('tel-time').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
 
-                telInterval = setInterval(() => {
-                    telSeconds++;
-                    const speed = Math.floor(55 + Math.sin(telSeconds * 0.35) * 28 + Math.random() * 8);
-                    const gForce = (Math.abs(Math.cos(telSeconds * 0.4)) * 0.65).toFixed(2);
-                    telDist += speed / 3600;
-
-                    document.getElementById('tel-speed').textContent = speed;
-                    document.getElementById('tel-gforce').textContent = gForce;
-                    document.getElementById('tel-dist').textContent = telDist.toFixed(2);
-
-                    const mins = String(Math.floor(telSeconds / 60)).padStart(2, '0');
-                    const secs = String(telSeconds % 60).padStart(2, '0');
-                    document.getElementById('tel-time').textContent = `${mins}:${secs}`;
-                }, 1000);
+        function stopAllTracking() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            if (demoInterval) {
+                clearInterval(demoInterval);
+                demoInterval = null;
             }
         }
 
+        function toggleRealGPS() {
+            const btnReal = document.getElementById('btn-real-gps');
+            const dot = document.getElementById('gps-live-dot');
+            const saveBtn = document.getElementById('btn-save-route');
+            const statusText = document.getElementById('gps-coords-status');
+
+            if (watchId !== null) {
+                stopAllTracking();
+                btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Wznów GPS na żywo</span>`;
+                btnReal.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+                statusText.textContent = "Zapis GPS wstrzymany. Możesz zapisać nagraną trasę.";
+                saveBtn.classList.remove('hidden');
+                return;
+            }
+
+            if (!navigator.geolocation) {
+                showToast("Twoja przeglądarka nie obsługuje modułu GPS.");
+                return;
+            }
+
+            stopAllTracking();
+            document.getElementById('btn-demo-gps').textContent = "Tryb Demo";
+            recordedCoords = [];
+            lastCoords = null;
+            telSeconds = 0;
+            telDist = 0;
+            document.getElementById('tel-dist').textContent = "0.00";
+            document.getElementById('tel-time').textContent = "00:00";
+            if (recordedPolyline) recordedPolyline.setLatLngs([]);
+
+            btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg><span>Zatrzymaj GPS</span>`;
+            btnReal.className = "px-4 py-2.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
+            dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+            statusText.textContent = "Łączenie z satelitami GPS...";
+            startTimer();
+
+            watchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                    const { latitude, longitude, speed, accuracy } = pos.coords;
+                    const kmh = speed !== null && speed >= 0 ? Math.round(speed * 3.6) : 0;
+
+                    if (lastCoords) {
+                        const stepKm = calcDistanceKm(lastCoords.lat, lastCoords.lng, latitude, longitude);
+                        // Filtrujemy szum GPS poniżej 3 metrów
+                        if (stepKm > 0.003) {
+                            telDist += stepKm;
+                            recordedCoords.push([latitude, longitude]);
+                            if (recordedPolyline) recordedPolyline.setLatLngs(recordedCoords);
+                        }
+                    } else {
+                        recordedCoords.push([latitude, longitude]);
+                    }
+
+                    lastCoords = { lat: latitude, lng: longitude };
+                    updateUserPositionOnMap(latitude, longitude, false);
+
+                    document.getElementById('tel-speed').textContent = kmh;
+                    document.getElementById('tel-acc').textContent = accuracy ? Math.round(accuracy) : '—';
+                    document.getElementById('tel-dist').textContent = telDist.toFixed(2);
+                    statusText.textContent = `GPS Aktywny: ${latitude.toFixed(5)}° N, ${longitude.toFixed(5)}° E`;
+                },
+                (err) => {
+                    stopAllTracking();
+                    btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Start GPS na żywo</span>`;
+                    btnReal.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
+                    dot.className = "w-2.5 h-2.5 rounded-full bg-red-500";
+                    statusText.textContent = `Błąd GPS: ${err.message}. Upewnij się, że strona otwarta jest po HTTPS i zezwoliłeś na lokalizację.`;
+                },
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 1000,
+                    timeout: 15000
+                }
+            );
+        }
+
+        function toggleDemoTelemetry() {
+            const btnDemo = document.getElementById('btn-demo-gps');
+            const btnReal = document.getElementById('btn-real-gps');
+            const dot = document.getElementById('gps-live-dot');
+            const saveBtn = document.getElementById('btn-save-route');
+            const statusText = document.getElementById('gps-coords-status');
+
+            if (demoInterval) {
+                stopAllTracking();
+                btnDemo.textContent = "Tryb Demo";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+                statusText.textContent = "Symulacja biurkowa zatrzymana.";
+                saveBtn.classList.remove('hidden');
+                return;
+            }
+
+            stopAllTracking();
+            btnReal.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Start GPS na żywo</span>`;
+            btnReal.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white flex items-center gap-2 shadow-lg transition";
+            btnDemo.textContent = "Stop Demo";
+            dot.className = "w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping";
+            statusText.textContent = "Tryb symulacji biurkowej (test zegarów w domu).";
+            startTimer();
+
+            demoInterval = setInterval(() => {
+                const speed = Math.floor(48 + Math.sin(telSeconds * 0.35) * 16 + Math.random() * 6);
+                telDist += speed / 3600;
+                document.getElementById('tel-speed').textContent = speed;
+                document.getElementById('tel-acc').textContent = "5";
+                document.getElementById('tel-dist').textContent = telDist.toFixed(2);
+            }, 1000);
+        }
+
         function openSaveRouteModal() {
-            document.getElementById('route-name-input').value = `Przejazd wieczorny (${telDist.toFixed(1)} km)`;
+            document.getElementById('route-name-input').value = `Przejazd SpotCrew (${Math.max(0.1, telDist).toFixed(2)} km)`;
             document.getElementById('modal-route').classList.remove('hidden');
         }
 
@@ -1080,12 +1391,12 @@
             routes.unshift({
                 id: Date.now(),
                 name,
-                distance: `${Math.max(0.2, telDist).toFixed(1)} km`,
-                corners: "Trasa touringowa",
+                distance: `${Math.max(0.1, telDist).toFixed(2)} km`,
+                pointsLabel: recordedCoords.length > 0 ? `${recordedCoords.length} pkt GPS` : "Trasa touring",
                 author: "Kierowca_KRK",
                 smoothness: "95% płynności"
             });
-            localStorage.setItem('spotcrew_routes', JSON.stringify(routes));
+            localStorage.setItem('spotcrew_routes_v3', JSON.stringify(routes));
             closeRouteModal();
             renderRoutes();
             document.getElementById('btn-save-route').classList.add('hidden');
@@ -1104,22 +1415,22 @@
                         <h4 class="text-base font-bold text-white">${r.name}</h4>
                     </div>
                     <div class="flex items-center gap-4 text-xs text-zinc-300 border-t border-zinc-800/80 pt-3">
-                        <span class="flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
-                            ${r.distance}
+                        <span class="flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>
+                            </svg>
+                            Dystans: <strong>${r.distance}</strong>
                         </span>
-                        <span class="flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
-                            ${r.corners}
-                        </span>
+                        <span class="text-zinc-600">•</span>
+                        <span>${r.pointsLabel}</span>
                     </div>
                 </div>
             `).join('');
         }
 
-        // Start po pełnym załadowaniu okna
+        // --- START APLIKACJI PO ZAŁADOWANIU OKNA ---
         window.onload = function () {
-            initRealMap();
+            initMap();
             renderGarage();
             renderRoutes();
         };
